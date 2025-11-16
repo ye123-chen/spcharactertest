@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>你的“显化SP原型”是什么？</title>
+    <!-- 
+      *** V4.0 核心修复 ***
+      - 删除了 "https://cdn.tailwindcss.com" 脚本。
+      - 下面的 <style> 标签内包含了所有“纯CSS”样式，不再依赖外部CDN。
+      - 100% 自给自足，保证在所有国内手机浏览器中都能完美显示。
+    -->
+    <style>
+        /* 1. 基础样式 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #FFFBF7; /* 奶油白背景 */
+            margin: 0;
+            padding: 16px; /* 对应 p-4 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        .container {
+            width: 100%;
+            max-width: 672px; /* 对应 Tailwind max-w-2xl */
+        }
+        .quiz-container {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            border: 1px solid #FBEAEB; /* 脏粉色边框 */
+            overflow: hidden; /* 隐藏切换动画 */
+            padding: 24px; /* 对应 p-6 */
+        }
+        @media (min-width: 640px) {
+            .quiz-container {
+                padding: 40px; /* 对应 sm:p-10 */
+            }
+        }
+        img {
+            max-width: 100%;
+            height: auto;
+        }
+        
+        /* 2. 按钮样式 */
+        .btn {
+            font-weight: bold;
+            border-radius: 8px;
+            padding: 12px 24px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+            width: 100%;
+            display: inline-block;
+            text-decoration: none;
+            text-align: center;
+            font-size: 16px;
+        }
+        @media (min-width: 640px) {
+            .btn {
+                width: auto; /* 对应 sm:w-auto */
+            }
+        }
+        .btn-primary {
+            background-color: #F8B4B4; /* 脏粉色 (主题色) */
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #F49D9D;
+            box-shadow: 0 4px 15px rgba(248, 180, 180, 0.4);
+        }
+        .btn-primary:disabled {
+            background-color: #FCCFCF;
+            color: #FFFBF7;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        
+        .btn-secondary {
+            background-color: #F0F0F0; /* 浅灰色 */
+            color: #5D5D5D;
+        }
+        .btn-secondary:hover {
+            background-color: #E0E0E0;
+        }
+        .btn-secondary:disabled {
+            background-color: #F9F9F9;
+            color: #BDBDBD;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        /* 3. 卡片式选项 */
+        .option-card {
+            background-color: #FFFBF7; /* 奶油色 */
+            border: 2px solid #FBEAEB;
+            color: #5D5D5D; /* 深灰色 */
+            border-radius: 12px;
+            padding: 16px;
+            text-align: left;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-bottom: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+        .option-card:hover {
+            background-color: #FBEAEB; /* 脏粉色 (悬停) */
+            border-color: #F8B4B4;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
+        }
+        .option-card-icon {
+            font-size: 24px;
+            margin-right: 16px;
+        }
+        .option-card.selected {
+            background-color: #F8B4B4; /* 脏粉色 (主题色) */
+            border-color: #F49D9D;
+            color: white;
+            box-shadow: 0 4px 15px rgba(248, 180, 180, 0.4);
+        }
+        
+        /* 4. 进度条 */
+        .progress-bar {
+            background-color: #FDECEC;
+            border-radius: 8px;
+            height: 10px;
+            width: 100%;
+            margin-top: 8px;
+        }
+        .progress-inner {
+            background-color: #F8B4B4;
+            height: 10px;
+            border-radius: 8px;
+            transition: width 0.5s ease;
+        }
+        
+        /* 5. 加载动画 */
+        .loader-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 0;
+        }
+        .loader {
+            border: 5px solid #FDECEC; 
+            border-top: 5px solid #F8B4B4; 
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        .loader-text {
+            color: #5D5D5D;
+            margin-top: 16px;
+            font-weight: 500;
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes pulse {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; }
+            100% { opacity: 0.7; }
+        }
+
+        /* 6. 结果页 */
+        .result-card {
+            border: 2px solid #F8B4B4;
+            background: linear-gradient(145deg, #FFFBF7, #FFFFFF);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(248, 180, 180, 0.2);
+        }
+        .locked-content {
+            position: relative;
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px dashed #FBEAEB;
+            overflow: hidden;
+        }
+        .locked-content::before {
+            content: '🎁 点击【免费领取】你的专属报告';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem; /* 20px */
+            font-weight: bold;
+            color: #F49D9D;
+            z-index: 10;
+            cursor: pointer;
+            text-align: center;
+            padding: 16px;
+        }
+        
+        /* 7. 页面切换 */
+        .quiz-screen {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .hidden {
+            display: none;
+        }
+        
+        /* 8. 导航按钮 */
+        .navigation-container {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 32px;
+        }
+        
+        /* 9. 辅助样式 (纯CSS实现Tailwind) */
+        .text-center { text-align: center; }
+        .text-left { text-align: left; }
+        .mb-2 { margin-bottom: 8px; }
+        .mb-3 { margin-bottom: 12px; }
+        .mb-4 { margin-bottom: 16px; }
+        .mb-6 { margin-bottom: 24px; }
+        .mb-8 { margin-bottom: 32px; }
+        .mt-2 { margin-top: 8px; }
+        .mt-4 { margin-top: 16px; }
+        .mt-6 { margin-top: 24px; }
+        .mt-8 { margin-top: 32px; }
+        .mx-auto { margin-left: auto; margin-right: auto; }
+        
+        .w-full { width: 100%; }
+        .w-1-2 { width: 50%; }
+        .max-w-xs { max-width: 320px; }
+        .max-w-200 { max-width: 200px; }
+        
+        .rounded-lg { border-radius: 8px; }
+        .rounded-full { border-radius: 9999px; }
+        
+        .object-cover { object-fit: cover; }
+        
+        .text-sm { font-size: 14px; }
+        .text-lg { font-size: 18px; }
+        .text-xl { font-size: 20px; }
+        .text-2xl { font-size: 24px; }
+        .text-3xl { font-size: 30px; }
+        .text-4xl { font-size: 36px; }
+        
+        @media (min-width: 640px) {
+            .sm\:text-3xl { font-size: 30px; }
+        }
+        
+        .font-bold { font-weight: bold; }
+        .font-semibold { font-weight: 600; }
+        
+        .text-gray-500 { color: #6B7280; }
+        .text-gray-600 { color: #4B5563; }
+        .text-gray-700 { color: #374151; }
+        .text-gray-800 { color: #1F2937; }
+        .text-pink-theme { color: #F8B4B4; }
+        
+        .shadow-md { box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1); }
+        .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1); }
+
+        .min-h-5rem { min-height: 5rem; }
+        .flex-1 { flex: 1 1 0%; }
+        
+        .blur-sm { filter: blur(4px); }
+        .opacity-60 { opacity: 0.6; }
+
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="container"> <!-- 新增 container 保证最大宽度 -->
+    <div id="quizContainer" class="quiz-container">
+
+        <!-- 1. 开始界面 (Start Screen) -->
+        <div id="startScreen" class="text-center">
+            <img src="https://placehold.co/600x300/FFFBF7/F8B4B4?text=Manifest+Archetype+Quiz" alt="显化原型封面" class="w-full rounded-lg mb-6 object-cover">
+            <h1 class="text-2xl sm:text-3xl font-bold text-gray-800 mb-4">你的“显化SP原型”是什么？</h1>
+            <p class="text-gray-600 mb-6">测完“换脑”了！为什么你的SP“纹丝不动”？99%的人都“卡”在了错误的地方...</p>
+            <p class="text-sm text-gray-500 mb-8">本测试将从“核心信念”、“情绪体感”、“行动模式”等维度，一键诊断你的“显化盲区”。</p>
+            <button id="startButton" class="btn btn-primary">马上开始诊断 (共30题)</button>
+        </div>
+
+        <!-- 2. 测试界面 (Quiz Screen) -->
+        <div id="quizScreen" class="hidden quiz-screen">
+            <div class="mb-4">
+                <p id="questionNumber" class="text-sm font-bold text-pink-theme">问题 1 / 30</p>
+                <div class="progress-bar mt-2">
+                    <div id="progressBar" class="progress-inner" style="width: 3.33%;"></div>
+                </div>
+            </div>
+            <h2 id="questionText" class="text-xl font-bold text-gray-800 mb-6 min-h-5rem"></h2>
+            <div id="optionsContainer">
+                <!-- 卡片式选项将由JS动态生成 -->
+            </div>
+            
+            <!-- 导航按钮 -->
+            <div id="navigationContainer" class="navigation-container">
+                <button id="prevButton" class="btn btn-secondary">上一题</button>
+                <button id="nextButton" class="btn btn-primary">下一题</button>
+            </div>
+        </div>
+
+        <!-- 3. 加载界面 (Loading Screen) -->
+        <div id="loadingScreen" class="hidden quiz-screen">
+            <div class="loader-container">
+                <div class="loader"></div>
+                <p id="loadingText" class="loader-text text-lg">正在分析你的“内在剧本”...</p>
+            </div>
+        </div>
+
+        <!-- 4. 结果界面 (Result Screen) -->
+        <div id="resultScreen" class="hidden quiz-screen text-center">
+            <p class="text-gray-600 mb-2">你的“显化原型”诊断结果是...</p>
+            <div class="result-card">
+                <h1 id="archetypeTitle" class="text-4xl font-bold text-pink-theme mb-4"></h1>
+                <img id="archetypeImage" src="" alt="原型图" class="w-1-2 max-w-200 mx-auto rounded-lg mb-4">
+                <p id="archetypeDescription" class="text-lg text-gray-700 font-semibold mb-2"></p>
+                <p id="archetypePainPoint" class="text-gray-600 mb-6"></p>
+            </div>
+            <div class="mt-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-3">恭喜！你的“原型”已诊断！</h3>
+                <p class="text-gray-600 mb-6">免费领取你的【专属原型诊断报告 (PDF)】，查看你的终极解药！</p>
+                
+                <!-- 报告“预告”内容 -->
+                <div id="lockedSection" class="locked-content">
+                    <div>
+                        <p class="text-left font-bold text-gray-700 mb-2">🔑 你的终极“卡点”分析 (报告预告)：</p>
+                        <p class="text-left text-gray-500 mb-4 text-sm">...（完整报告中可见）你最大的问题是把“显化”当成了“许愿”，你忽略了“地基”清理...</p>
+                        <p class="text-left font-bold text-gray-700 mb-2">💊 你的专属“解药”SOP (报告预告)：</p>
+                        <p class="text-left text-gray-500 text-sm">...（完整报告中可见）你必须立刻停止“幻想”，并开始执行《21天指南》中的“行动日”和“考验日SOP”...</p>
+                    </div>
+                </div>
+                <!-- 
+                  *** 修复：给按钮也加上了 .btn 类 ***
+                -->
+                <a id="ctaButton" href="#" class="btn btn-primary block mt-6">
+                    <!-- 按钮文字将由JS动态设置 -->
+                </a>
+                <p class="text-sm text-gray-500 mt-4">（点击免费领取PDF报告，内含《21天指南》专属优惠）</p>
+            </div>
+        </div>
+    </div> <!-- 结束 .container -->
+
+    <script>
+        // 【【【【【【【【【【【【【【【【【【【【【【【【【【【【【【】】】】】】】】】】】】】】】】】】】】】】】】】】】】】】
+        // 【【【【【【【【【【【【【【【【【【【【【重要！】】】】】】】】】】】】】】】】】】】】】
+        // 【【【【【 这是你的“唯一修改区”！把你的7个“免费PDF”网盘链接粘贴在这里！ 】】】】】
+        // 【【【【【【【【【【【【【【【【【【【【【【【【【【【【【【】】】】】】】】】】】】】】】】】】】】】】】】】】】】】】
+        
+        // --- 1. 定义7大原型 & 你的专属PDF链接 ---
+        const archetypes = {
+            'q': { 
+                name: '「女王」原型', 
+                description: '“状态流”大师', 
+                painPoint: '你“理智”上很自信，但你“潜意识”的旧垃圾没清理干净，“王座”不稳！', 
+                image: 'https://placehold.co/300x300/FFFBF7/F8B4B4?text=Queen', 
+                cta: '免费领取！我的【女王】SOP报告', 
+                // ↓↓↓↓↓↓ 粘贴你的“女王”PDF链接 ↓↓↓↓↓↓
+                pdfLink: "https://uq4s3s90x6w.feishu.cn/docx/VNQMdPWdLoCS3SxISdYcNzFMnDf?from=from_copylink" 
+            },
+            'm': { 
+                name: '「魔法师」原型', 
+                description: '“技术控”学霸', 
+                painPoint: '你沉迷于“做”(Doing)，但你“用力过猛”了！你急需学会“臣服”。', 
+                image: 'https://placehold.co/300x300/FFFBF7/F8B4B4?text=Magician', 
+                cta: '免费领取！我的【魔法师】SOP报告', 
+                // ↓↓↓↓↓↓ 粘贴你的“魔法师”PDF链接 ↓↓↓↓↓↓
+                pdfLink: "https://uq4s3s90x6w.feishu.cn/docx/BSnTdoOsjoTbKyx0fXKc1rLunpd?from=from_copylink" 
+            },
+            'p': { 
+                name: '「囚徒」原型', 
+                description: '“受害者”剧本', 
+                painPoint: '你100%活在“旧故事”里，被3D现实牵着走，你急需“越狱”！', 
+                image: 'https://placehold.co/300x300/FFFBF7/F8B4B4?text=Prisoner', 
+                cta: '免费领取！我的【囚徒】SOP报告', 
+                // ↓↓↓↓↓↓ 粘贴你的“囚徒”PDF链接 ↓↓↓↓↓↓
+                pdfLink: "https://uq4s3s90x6w.feishu.cn/docx/BSnTdoOsjoTbKyx0fXKc1rLunpd?from=from_copylink" 
+            },
+            'd': { 
+                name: '「梦想家」原型', 
+                description: '“爱与光”感觉派', 
+                painPoint: '你只活在“粉红泡泡”里，你“不敢”面对考验，急需“落地”！', 
+                image: 'https://placehold.co/300x300/FFFBF7/F8B4B4?text=Dreamer', 
+                cta: '免费领取！我的【梦想家】SOP报告', 
+                // ↓↓↓↓↓↓ 粘贴你的“梦想家”PDF链接 ↓↓↓↓↓↓
+                pdfLink: "https://uq4s3s90x6w.feishu.cn/docx/R8W2dLFHioajjvxdRf3cywjVnrc?from=from_copylink" 
+            },
+            'a': { 
+                name: '「分析家」原型', 
+                description: '“理论大师”', 
+                painPoint: '你“想”得太多，“感觉”太少。你过度依赖“逻辑脑”，无法进入“已成”体感。', 
+                image: 'https://placehold.co/300x300/FFFBF7/F8B4B4?text=Analyst', 
+                cta: '免费领取！我的【分析家】SOP报告', 
+                // ↓↓↓↓↓↓ 粘贴你的“分析家”PDF链接 ↓↓↓↓↓↓
+                pdfLink: "https://uq4s3s90x6w.feishu.cn/docx/YzRLdQD7no9lrTx6xMycVtwOnng?from=from_copylink" 
+            },
+            'w': { 
+                name: '「监察者」原型', 
+                description: '“3D世界观察员”', 
+                painPoint: '你痴迷于“寻找小鸟”，你的情绪完全被3D“操控”，你一直在“挖种子”！', 
+                image: 'https://placehold.co/300x300/FFFBF7/F8B4B4?text=Watcher', 
+                cta: '免费领取！我的【监察者】SOP报告', 
+                // ↓↓↓↓↓↓ 粘贴你的“监察者”PDF链接 ↓↓↓↓↓↓
+                pdfLink: "https://uq4s3s90x6w.feishu.cn/docx/FwImdleACo8ysjxfonDcHZHin2e?from=from_copylink" 
+            },
+            's': { 
+                name: '「自我破坏者」原型', 
+                description: '“临门一脚自爆者”', 
+                painPoint: '你潜意识里100%相信“我不配”！所以你总在“快成功”时“作死”搞砸！', 
+                image: 'https://placehold.co/300x300/FFFBF7/F8B4B4?text=Saboteur', 
+                cta: '免费领取！我的【破坏者】SOP报告', 
+                // ↓↓↓↓↓↓ 粘贴你的“破坏者”PDF链接 ↓↓↓↓↓↓
+                pdfLink: "https://uq4s3s90x6w.feishu.cn/docx/CuRIdCL6zotKVlxubs9c4yV4nEc?from=from_copylink" 
+            }
+        };
+
+        // --- 2. 定义30道问题 (V3.1 - 平衡版) ---
+        // (V3.1 "计分平衡版" 题库)
+        const questions = [
+            // Q1-7: 核心信念
+            { q: "Q1. 你开始显化SP的“核心动力”是？", o: [
+                { t: "（恐惧）我不能没有TA...", v: "p" }, 
+                { t: "（挑战）我想“证明”显化可行...", v: "m" },
+                { t: "（匹配）我“本就”配得上TA...", v: "q" },
+                { t: "（渴望）和TA在一起的“感觉”太美好了。", v: "d" }
+            ]},
+            { q: "Q2. 你内心最深处，是否有一个声音在说？", o: [
+                { t: "“TA那么好，我真的配得上吗？”", v: "s" }, 
+                { t: "“我的理论学得还不够，我得再看看...”", v: "a" }, 
+                { t: "“TA必须按我的‘想象’来爱我！”", v: "m" }, 
+                { t: "“我就是值得一切，TA爱我是理所当然的。”", v: "q" } 
+            ]},
+            { q: "Q3. 你如何定义“活在终局”？", o: [
+                { t: "一种“理所当然”的平静体感，不再“等”。", v: "q" }, 
+                { t: "一个“需要每天练习”的“功课”。", v: "m" }, 
+                { t: "一个“很美好”的“粉红泡泡”幻想。", v: "d" }, 
+                { t: "一个“需要不断学习和分析”的“理论”。", v: "a" } 
+            ]},
+            { q: "Q4. 你的“旧故事”(如TA拉黑你/伤害你)...", o: [
+                { t: "...是“不可逾越”的鸿沟，这太难了。", v: "p" }, 
+                { t: "...只是“幻象”，我“不在乎”。", v: "q" }, 
+                { t: "...需要我用“更强”的“技术”去“扭转”。", v: "m" }, 
+                { t: "...是我“不配”的“证据”，我总会想起。", v: "s" } 
+            ]},
+            { q: "Q5. 当你的“睡前观想”（或“冥想”）“没感觉”时，你会？", o: [
+                { t: "立刻“分析”是哪个步骤出错了。", v: "a" }, 
+                { t: "感到“沮丧”，觉得“完蛋了，显化失败了”。", v: "p" }, 
+                { t: "强迫自己“加倍猛做”，直到“有感觉”为止。", v: "m" }, 
+                { t: "“无所谓”，睡前仪式只是辅助，我白天的“自信”才是关键。", v: "q" } 
+            ]},
+            { q: "Q6. 你在显化SP上花的最多时间是？", o: [
+                { t: "“学习”！刷教程和案例。", v: "a" }, 
+                { t: "“检查”！刷TA的动态和“在线状态”。", v: "w" }, 
+                { t: "“练习”！每天SListISTRUST地做“冥想/观想”。", v: "m" }, 
+                { t: "“内耗”！反复回想“旧故事”，陷入悲伤。", v: "p" } 
+            ]},
+            { q: "Q7. 当事情“进展顺利”（TA开始主动）时，你是否会...", o: [
+                { t: "莫名开始“作”，翻旧账/吵架，把TA“推开”。", v: "s" }, 
+                { t: "非常开心，并“加倍”做练习，生怕“断掉”。", v: "m" }, 
+                { t: "觉得“理所当然”，平静地享受。", v: "q" }, 
+                { t: "“受宠若惊”，并开始“害怕”这只是暂时的。", v: "s" } 
+            ]},
+            // Q8-15: 情绪与体感
+            { q: "Q8. 当“焦虑”情绪上涌时，你倾向于？", o: [
+                { t: "立刻“压下去”，告诉自己要“正面思考”。", v: "d" }, 
+                { t: "允许它“流过”，并用一些“情绪释放”技巧（如书写/拍打）来“释放”它。", v: "q" }, 
+                { t: "陷入“恐慌”，觉得“我又掉线了，显化全毁了”。", v: "p" }, 
+                { t: "立刻“分析”焦虑的“成因”和“逻辑”。", v: "a" } 
+            ]},
+            { q: "Q9. “观想”对你来说更像是？", o: [
+                { t: "一个很舒服的“粉红泡泡”白日梦。", v: "d" }, 
+                { t: "一个“必须完成”的“功课”，有时感觉很累。", v: "m" }, 
+                { t: "一个“逻辑推演”的过程，我在“设计”剧本。", v: "a" }, 
+                { t: "一个“已经发生”的“未来回忆录”。", v: "q" } 
+            ]},
+            { q: "Q10. 你是否坚信“幸福是短暂的”，“TA迟早会离开”？", o: [
+                { t: "是的，我总有这种“不祥的预感”。", v: "s" }, 
+                { t: "不，幸福是我的“默认设置”。", v: "q" }, 
+                { t: "不知道，但我“必须”用“练习”来“锁死”TA。", v: "m" }, 
+                { t: "不知道，我不敢想“太远”的未来。", v: "d" } 
+            ]},
+            { q: "Q11. 你练习“精神饮食”（即“保持新信念”）的方式是？", o: [
+                { t: "（机械）我每天“强迫”自己想100遍新信念。", v: "m" }, 
+                { t: "（抓包）当“旧念头”来了，我“替换”掉它。", v: "q" }, 
+                { t: "（随缘）我只在“感觉好”的时候才想。", v: "d" }, 
+                { t: "（困难）太难了，我满脑子都是“旧念头”。", v: "p" } 
+            ]},
+            { q: "Q12. 你是否“痴迷”于“寻找信号”(Signs)？", o: [
+                { t: "是的！看到1111/TA的名字就超兴奋！", v: "w" }, 
+                { t: "不是，“信号”只是“回音”，我不在乎。", v: "q" }, 
+                { t: "是的，我“迫切”需要“信号”来证明我做对了。", v: "w" }, 
+                { t: "不是，“信号”会“扰乱”我的“练习”节奏。", v: "m" } 
+            ]},
+            { q: "Q13. 你多久“看”一次3D世界（TA的朋友圈/是否在线）？", o: [
+                { t: "每隔10分钟...我控制不住。", v: "w" }, 
+                { t: "我“忍”着不看，但心里还是想看。", v: "w" }, 
+                { t: "想看就看，反正不影响我“已成”的体感。", v: "q" }, 
+                { t: "我更爱看“美好”的东西，比如鲜花和天空。", v: "d" } 
+            ]},
+            { q: "Q14. 你的情绪是否“完全”被TA的“朋友圈”所操控？", o: [
+                { t: "是的...TA发个歌我能分析一整天。", v: "w" }, 
+                { t: "曾经是，但现在我“有意识”地“剥离”。", v: "q" }, 
+                { t: "不是，我“忙着”分析我的“显化技巧”。", v: "m" }, 
+                { t: "不是，我“忙着”学习新的“显化理论”。", v: "a" } 
+            ]},
+            { q: "Q15. 你是否在“无意识”地“创造”戏剧性事件来“证明”TA不爱你？", o: [
+                { t: "（被扎心了）好像...是...", v: "s" }, 
+                { t: "怎么可能？我“明明”在显化TA爱我！", v: "m" }, 
+                { t: "不，我“创造”的是“平静”。", v: "q" },
+                { t: "我“创造”的是“距离”，我不敢靠近。", v: "d" } 
+            ]},
+            // Q16-23: 行动与考验
+            { q: "Q16. 想到“最坏的情况”发生（如TA拉黑/官宣3P），你的第一反应是？", o: [
+                { t: "好可怕，我不敢想，我只想“爱与光”。", v: "d" }, 
+                { t: "“考验”是“旧我”的幻象，我“不接受”。", v: "q" }, 
+                { t: "“考验”是“理论”的一部分，我“知道”它。", v: "a" }, 
+                { t: "“考验”来了，说明我“快成功了”！", v: "w" } 
+            ]},
+            { q: "Q17. 当你“感觉好”时，你倾向于？", o: [
+                { t: "马上去做“显化练习”，“趁热打铁”！", v: "m" }, 
+                { t: "“享受”这个感觉，把它“锚定”为我的“新常态”。", v: "q" }, 
+                { t: "“感恩”宇宙，并“期待”更多美好发生。", v: "d" }, 
+                { t: "“分析”我为什么“感觉好”，以便“复制”它。", v: "a" } 
+            ]},
+            { q: "Q18. 你“理论”学了一大堆，但总觉得...", o: [
+                { t: "“行动”跟不上，我太“懒”了。", v: "a" }, 
+                { t: "“感觉”跟不上，我太“麻木”了。", v: "a" }, 
+                { t: "“现实”跟不上，3D太“顽固”了。", v: "p" }, 
+                { t: "“配得感”跟不上，我总“自我破坏”。", v: "s" } 
+            ]},
+            { q: "Q19. 你如何看待“放下”（Detachment）？", o: [
+                { t: "“放下”太难了，我忍不住每天都想TA。", v: "p" }, 
+                { t: "“放下”是一种“技术”，我正在“练习”放下。", v: "m" }, 
+                { t: "“放下”就是“臣服”，去过好自己的生活。", v: "q" }, 
+                { t: "“放下”就是“不想了”，相信宇宙会安排。", v: "d" } 
+            ]},
+            { q: "Q20. 面对3P（第三方）或“拉黑”，你的第一反应是？", o: [
+                { t: "（崩溃）完了，显化失败了，是3P！", v: "p" }, 
+                { t: "（自我PUA）都怪我没做好，我不配。", v: "s" }, 
+                { t: "（无视）哼，这只是旧现实，我才不看。", v: "q" }, 
+                { t: "（加倍猛做）不行，我今晚“睡前观想”要做三小时！", v: "m" } 
+            ]},
+            { q: "Q21. 你是否“迫切”需要3D世界给你“反馈”来证明你做对了？", o: [
+                { t: "对！不然我心慌，我需要“信号”！", v: "w" }, 
+                { t: "不，我“内在的体感”才是我唯一的“反馈”。", v: "q" }, 
+                { t: "对！我需要“反馈”来“优化”我的“显化技巧”。", v: "m" }, 
+                { t: "对！我需要“反馈”来“印证”我学的“理论”。", v: "a" } 
+            ]},
+            { q: "Q22. 你是否“拖延”着不去“深入清理”你过去的“情感创伤”？", o: [
+                { t: "是的，那太“痛”了，我只想“向前看”。", v: "d" }, 
+                { t: "是的，我觉得那“没用”，不如“猛做练习”。", v: "m" }, 
+                { t: "不是，我“知道”那很重要，但我“分析”不出从何下手。", v: "a" }, 
+                { t: "不是，我“知道”不清理“地基”，“房子”就不稳。", v: "q" } 
+            ]},
+            { q: "Q23. “保持新信念”（Mental Diet）对我来说...", o: [
+                { t: "是“全天候”的“抓包与替换”游戏。", v: "q" }, 
+                { t: "是一个“很累人”的“监控”任务。", v: "w" }, 
+                { t: "是一个“逻辑上”很合理的“大脑训练”。", v: "a" }, 
+                { t: "是一个“我总是失败”的任务，我管不住我的“旧念头”。", v: "p" } 
+            ]},
+            // Q24-30: 综合诊断
+            { q: "Q24. 显化对我来说，更像是一场...", o: [
+                { t: "“攻城之战”，我必须“赢”。", v: "m" }, 
+                { t: "“心灵疗愈”，我必须“完整”。", v: "d" }, 
+                { t: "“智力游戏”，我必须“搞懂”。", v: "a" }, 
+                { t: "“自我毁灭”，我总在“搞砸”。", v: "s" } 
+            ]},
+            { q: "Q25. 你是否“痴迷”于“分析”SP的“一举一动”？", o: [
+                { t: "是！TA的微信步数我都不放过！", v: "w" }, 
+                { t: "不是，我“忙着”分析我自己的“显化步骤”。", v: "a" }, 
+                { t: "不是，我“忙着”享受我自己的“高光人生”。", v: "q" }, 
+                { t: "不是，我“忙着”在“粉红泡泡”里和TA恋爱。", v: "d" } 
+            ]},
+            { q: "Q26. 如果“放弃”显化TA，你会感觉...", o: [
+                { t: "“天塌了”，我的人生没有意义了。", v: "p" }, 
+                { t: "“失败了”，我的“技术”竟然没用。", v: "m" }, 
+                { t: "“解脱了”，我可以去爱“我自己”了。", v: "q" }, 
+                { t: "“不甘心”，我“明明”快成功了。", v: "s" } 
+            ]},
+            { q: "Q27. 你是否“偷偷”地在“自我破坏”？（比如快成功时，故意不回消息）", o: [
+                { t: "是...我“害怕”关系太近。", v: "s" }, 
+                { t: "否，我“渴望”关系拉近。", v: "d" }, 
+                { t: "否，我“计算”着每一步回应。", v: "m" }, 
+                { t: "否，我“平静”地等待TA的回应。", v: "q" } 
+            ]},
+            { q: "Q28. 显化SP卡住时，你最先“怀疑”的是？", o: [
+                { t: "“我这个人”，我不配，我天生“命不好”。", v: "s" }, 
+                { t: "“3D世界”，TA太“顽固”/TA有3P。", v: "p" }, 
+                { t: "“显化理论”，这套“逻辑”是不是有“漏洞”。", v: "a" }, 
+                { t: "“我的技术”，是不是“睡前观想”的“姿势”不对。", v: "m" } 
+            ]},
+            { q: "Q29. 别人（如闺蜜）对你显化SP的“负面”看法...", o: [
+                { t: "会“严重”动摇我，让我陷入“自我怀疑”。", v: "p" }, 
+                { t: "会“激怒”我，我必须“证明”给他们看！", v: "m" }, 
+                { t: "会让我“思考”，她们的“逻辑”是不是对的。", v: "a" }, 
+                { t: "“无所谓”，她们只是“我”的“投影”（EIYPO）。", v: "q" } 
+            ]},
+            { q: "Q30. 你认为，“显化成功”的“终极状态”是？", o: [
+                { t: "（狂喜）TA终于回来了！我“赢”了！", v: "m" }, 
+                { t: "（笃定）TA回不回来，我“都”是那个“已成”的“女王”。", v: "q" }, 
+                { t: "（害怕）TA回来了，我该怎么“留住”TA？", v: "s" }, 
+                { t: "（迷茫）TA回来了，但我“为什么”没想象中那么“快乐”？", v: "a" } 
+            ]}
+        ];
+
+        // --- 3. 获取HTML元素 ---
+        const startScreen = document.getElementById('startScreen');
+        const quizScreen = document.getElementById('quizScreen');
+        const loadingScreen = document.getElementById('loadingScreen');
+        const resultScreen = document.getElementById('resultScreen');
+        const startButton = document.getElementById('startButton');
+        const questionNumber = document.getElementById('questionNumber');
+        const progressBar = document.getElementById('progressBar');
+        const questionText = document.getElementById('questionText');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const navigationContainer = document.getElementById('navigationContainer');
+        const prevButton = document.getElementById('prevButton');
+        const nextButton = document.getElementById('nextButton');
+        const loadingText = document.getElementById('loadingText');
+        const archetypeTitle = document.getElementById('archetypeTitle');
+        const archetypeImage = document.getElementById('archetypeImage');
+        const archetypeDescription = document.getElementById('archetypeDescription');
+        const archetypePainPoint = document.getElementById('archetypePainPoint');
+        const ctaButton = document.getElementById('ctaButton');
+        const lockedSection = document.getElementById('lockedSection');
+
+        // --- 4. 问卷逻辑 ---
+        let currentQuestionIndex = 0;
+        let userAnswers = new Array(questions.length).fill(null);
+        let scores = { 'q': 0, 'm': 0, 'p': 0, 'd': 0, 'a': 0, 'w': 0, 's': 0 };
+        const icons = { 'q': '👑', 'm': '🧪', 'p': '⛓️', 'd': '💖', 'a': '🧠', 'w': '👀', 's': '💔' };
+
+        // 开始测试
+        startButton.addEventListener('click', () => {
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            showQuestion();
+        });
+
+        // 显示问题
+        function showQuestion() {
+            let question = questions[currentQuestionIndex];
+            questionNumber.textContent = `问题 ${currentQuestionIndex + 1} / ${questions.length}`;
+            progressBar.style.width = `${((currentQuestionIndex + 1) / questions.length) * 100}%`;
+            questionText.textContent = question.q;
+
+            optionsContainer.innerHTML = ''; // 清空旧选项
+            question.o.forEach(option => {
+                const button = document.createElement('button');
+                button.classList.add('option-card');
+                button.dataset.value = option.v;
+                
+                button.innerHTML = `
+                    <span class="option-card-icon">${icons[option.v] || '✅'}</span>
+                    <span class="flex-1">${option.t}</span>
+                `;
+                
+                button.addEventListener('click', handleOptionClick);
+                
+                if (userAnswers[currentQuestionIndex] === option.v) {
+                    button.classList.add('selected');
+                }
+                
+                optionsContainer.appendChild(button);
+            });
+            
+            updateNavigationButtons();
+            
+            // 切换动画
+            quizScreen.classList.remove('quiz-screen');
+            void quizScreen.offsetWidth; 
+            quizScreen.classList.add('quiz-screen');
+        }
+
+        // 处理选项点击
+        function handleOptionClick(e) {
+            let selectedButton = e.target.closest('.option-card');
+            if (!selectedButton) return; 
+
+            let selectedValue = selectedButton.dataset.value;
+            userAnswers[currentQuestionIndex] = selectedValue;
+
+            document.querySelectorAll('#optionsContainer .option-card').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            selectedButton.classList.add('selected');
+
+            updateNavigationButtons();
+        }
+
+        // 更新导航按钮
+        function updateNavigationButtons() {
+            if (currentQuestionIndex === 0) {
+                prevButton.disabled = true;
+                prevButton.classList.add('btn-secondary:disabled');
+            } else {
+                prevButton.disabled = false;
+                prevButton.classList.remove('btn-secondary:disabled');
+            }
+
+            if (userAnswers[currentQuestionIndex] === null) {
+                nextButton.disabled = true;
+                nextButton.classList.add('btn-primary:disabled');
+            } else {
+                nextButton.disabled = false;
+                nextButton.classList.remove('btn-primary:disabled');
+            }
+            
+            if (currentQuestionIndex === questions.length - 1) {
+                nextButton.textContent = '完成测试';
+            } else {
+                nextButton.textContent = '下一题';
+            }
+        }
+        
+        // "下一题" 按钮事件
+        nextButton.addEventListener('click', () => {
+            if (userAnswers[currentQuestionIndex] === null) {
+                alert('请选择一个答案');
+                return;
+            }
+
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                showQuestion();
+            } else {
+                calculateAndShowResults();
+            }
+        });
+
+        // "上一题" 按钮事件
+        prevButton.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                showQuestion();
+            }
+        });
+
+        // 最后计算总分
+        function calculateAndShowResults() {
+            scores = { 'q': 0, 'm': 0, 'p': 0, 'd': 0, 'a': 0, 'w': 0, 's': 0 };
+            
+            userAnswers.forEach(answer => {
+                if (answer) { 
+                    scores[answer]++;
+                }
+            });
+
+            showLoading();
+        }
+
+        // 显示加载
+        function showLoading() {
+            quizScreen.classList.add('hidden');
+            loadingScreen.classList.remove('hidden');
+
+            const loadingMessages = [
+                "正在分析你的“内在剧本”...",
+                "匹配你的“原型卡点”...",
+                "正在从《21天SOP指南》中抽取你的“专属解药”..."
+            ];
+            let msgIndex = 0;
+            loadingText.textContent = loadingMessages[msgIndex];
+            
+            let interval = setInterval(() => {
+                msgIndex = (msgIndex + 1) % loadingMessages.length;
+                loadingText.textContent = loadingMessages[msgIndex];
+            }, 1500); // 每1.5秒换一次词
+
+            setTimeout(() => {
+                clearInterval(interval);
+                showResult();
+            }, 4500); 
+        }
+
+        // 显示结果
+        function showResult() {
+            let dominantArchetype = 'q'; // 默认
+            let maxScore = 0;
+            for (let archetype in scores) {
+                if (scores[archetype] > maxScore) {
+                    maxScore = scores[archetype];
+                    dominantArchetype = archetype;
+                }
+            }
+            
+            let resultData = archetypes[dominantArchetype];
+            archetypeTitle.textContent = resultData.name;
+            archetypeImage.src = resultData.image;
+            archetypeDescription.textContent = resultData.description;
+            archetypePainPoint.textContent = resultData.painPoint;
+            ctaButton.textContent = resultData.cta;
+            
+            // *** 核心！动态设置专属链接 ***
+            ctaButton.href = resultData.pdfLink; 
+
+            loadingScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+        }
+
+        // --- 5. 销售漏斗逻辑 ---
+        
+        function handleCtaClick(e) {
+            const purchaseUrl = ctaButton.getAttribute("href"); 
+
+            // 检查这个链接是不是 "占位符" (即你还没有修改它)
+            if (!purchaseUrl || purchaseUrl === "#" || purchaseUrl.includes("https://pan.baidu.com/s/你的")) {
+                 e.preventDefault(); // 阻止默认的跳转
+                 // 如果你没设置链接 (它还是 "占位符"), 则弹出提示
+                 alert("即将解锁... (博主正在快马加鞭上传专属报告中！)");
+            } else {
+                 // 如果你已在 208-261 行设置了链接, 它会正常跳转
+            }
+        }
+        
+        // 把修复后的逻辑应用到两个按钮上
+        lockedSection.addEventListener('click', handleCtaClick);
+        ctaButton.addEventListener('click', handleCtaClick);
+        
+    </script>
+</body>
+</html>
